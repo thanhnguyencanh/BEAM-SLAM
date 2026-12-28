@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEAM-SLAM · PAIRS Lab</title>
+<meta name="description" content="BEAM-SLAM, memory-bounded semantic Gaussian splatting SLAM. A host-memory keyframe archive, bounded densification and adaptive mapping map full RGB-D sequences on a 16 GB GPU.">
+<meta property="og:title" content="BEAM-SLAM: Memory-Bounded Semantic Gaussian Splatting SLAM via Budgeted Densification and Adaptive Mapping">
+<meta property="og:description" content="BEAM-SLAM · under review at IEEE Sensors Journal · PAIRS Lab">
+<meta property="og:image" content="images/teaser.jpg">
+<meta name="theme-color" content="#063a7a">
+<link rel="icon" href="https://pairs-lab.github.io/images/brand/pairs-lab-icon-32.png" type="image/png">
+<link rel="stylesheet" href="assets/style.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="assets/data.js" defer></script>
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <a class="lab" href="https://pairs-lab.github.io/"><img src="https://pairs-lab.github.io/images/brand/pairs-lab-horizontal.png" alt="PAIRS Lab" width="120" height="35"></a>
+    <nav class="toc" aria-label="Sections"><a href="#abstract">Abstract</a><a href="#video">Video</a><a href="#method">Method</a><a href="#memory">Memory</a><a href="#accuracy">Accuracy</a><a href="#scenes">Scenes</a><a href="#ablation">Ablation</a><a href="#cite">Cite</a></nav>
+    <a class="gh" href="https://github.com/pairs-lab/BEAM-SLAM" aria-label="Code on GitHub"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </div>
+</header>
+<main id="main">
+<section class="hero hero-paper">
+  <div class="wrap">
+    <p class="venue"><span>Under review</span> IEEE Sensors Journal · 2026</p>
+    <h1>BEAM-SLAM</h1>
+    <p class="subtitle subtitle-wide">Memory-bounded semantic Gaussian splatting SLAM via budgeted densification and adaptive mapping</p>
+    <p class="authors">
+      <a href="https://pairs-lab.github.io/people/dinh-manh-quan/">Quan Dinh Manh</a><sup>1</sup>,
+      <a href="https://sites.google.com/site/xiemhoang/">Xiem HoangVan</a><sup>1</sup>,
+      <a href="https://thanhnguyencanh.github.io/">Thanh Nguyen Canh</a><sup>1,2*</sup>
+    </p>
+    <p class="affils"><sup>1</sup>VNU University of Engineering and Technology &nbsp; <sup>2</sup>Japan Advanced Institute of Science and Technology &nbsp; <sup>*</sup>corresponding author</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/pairs-lab/BEAM-SLAM">Code <span aria-hidden="true">↗</span></a>
+      <a class="btn btn-solid" href="#video">Video <span aria-hidden="true">▶</span></a>
+      <a class="btn" href="#cite">Cite</a>
+    </div>
+    <figure class="teaser teaser-still">
+      <img src="images/teaser.jpg" alt="Left, an RGB-D sensor stream becomes a semantic Gaussian map of a room. Right, GPU memory against processed frames. SGS-SLAM grows past 15 GiB and runs out of memory on a 16 GB GPU, while BEAM-SLAM levels off at 6.7 GiB through 2000 frames." width="1653" height="739">
+      <figcaption>BEAM-SLAM maps the whole 2000-frame Replica room0 sequence on a 16 GB GPU, where SGS-SLAM runs out of memory.</figcaption>
+    </figure>
+    <dl class="counters" id="headline"></dl>
+  </div>
+</section>
+
+<section class="block" id="abstract">
+  <div class="wrap two">
+    <div>
+      <p class="kicker">01 · Abstract</p>
+      <h2>GPU memory that follows <em>budgets</em>, not sequence length</h2>
+    </div>
+    <div class="prose">
+      <p>Semantic Gaussian splatting SLAM turns RGB-D sensor streams into a dense map that stores geometry, appearance and object labels. Its GPU memory grows with every keyframe and every new Gaussian, so long sequences exceed the memory of consumer GPUs.</p>
+      <p>We present <strong>BEAM-SLAM</strong>, which bounds GPU memory and limits mapping time with explicit budgets on keyframe storage, map growth and mapping computation. It keeps keyframes in <strong>host memory</strong> and moves to the GPU only the keyframe that the current mapping iteration uses. <strong>Bounded densification</strong> admits new Gaussians in order of their depth and silhouette evidence under per-frame and global caps. <strong>Adaptive mapping</strong> sets the mapping iterations of each frame from the relative growth of the map.</p>
+      <p>On a 16 GB GPU, the released SGS-SLAM runs out of memory at frame 1294 of the 2000-frame Replica room0 sequence. With the keyframe archive alone, BEAM-SLAM completes all eight Replica sequences on the same GPU with a peak allocation of 4.9 to 7.5 GiB. On three scenes, bounded densification lowers this peak by 19% on average at a cost of 0.6 to 0.9 dB in rendering quality. On 500 frames of room0, adaptive mapping shortens the online time by 15% with nearly unchanged accuracy.</p>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="video">
+  <div class="wrap">
+    <p class="kicker">02 · Video</p>
+    <h2>Watch the video</h2>
+    <div class="yt" id="yt" data-id="NYEVUF9lYj4">
+      <button type="button" class="yt-play" aria-label="Play the BEAM-SLAM video on YouTube">
+        <img src="images/video-poster.jpg" alt="" loading="lazy">
+        <span class="yt-btn" aria-hidden="true">▶</span>
+        <span class="yt-note">Plays from YouTube (youtube-nocookie.com) when you click</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="method">
+  <div class="wrap">
+    <p class="kicker">03 · Method</p>
+    <h2>A budget on every stage that uses GPU memory or time</h2>
+    <p class="lead">BEAM-SLAM keeps the tracking, rendering and losses of SGS-SLAM. The keyframe archive and the global cap bound the peak GPU memory, M<sub>t</sub> ≤ βG + b<sub>K</sub> + M<sup>tr</sup>(G), for any sequence length.</p>
+    <figure class="figure"><img src="images/overview.jpg" alt="BEAM-SLAM overview. RGB-D frames with labels go through tracking, bounded densification and adaptive mapping on the GPU. The GPU holds the Gaussian map up to the cap G, one staged keyframe of 24.9 MiB and render buffers. Every fifth frame moves to the keyframe archive in host memory, which holds 402 keyframes and 9.8 GiB after 2000 frames." width="1800" height="825" loading="lazy"><figcaption>Fig. 2: overview of BEAM-SLAM with its keyframe archive (blue), bounded densification (green) and adaptive mapping (orange).</figcaption></figure>
+    <ol class="steps">
+      <li><b>1</b><h3>Keyframe archive</h3><p>Keyframe images move to host memory and only their poses stay on the GPU. A mapping iteration copies the one keyframe it draws, 24.9 MiB at 1200 × 680, and frees it before the next iteration.</p></li>
+      <li><b>2</b><h3>Bounded densification</h3><p>Candidate pixels are ranked, depth evidence first and silhouette holes next, and admitted up to a per-frame cap E and the free room under a global cap G on the number of Gaussians.</p></li>
+      <li><b>3</b><h3>Adaptive mapping</h3><p>The relative growth of the map sets the mapping iterations. A frame that grows the map by at most 1% gets 45 instead of 60 iterations, as it mostly revisits mapped surfaces.</p></li>
+    </ol>
+    <figure class="figure figure-narrow"><img src="images/budgets.jpg" alt="Budget rules. (a) Candidates sorted by depth evidence, then by silhouette holes, are admitted up to A_t and the rest rejected. (b) The mapping budget is B_low for revisits below the growth ratio tau 1 and B_full for new geometry." width="1017" height="548" loading="lazy"><figcaption>Fig. 3: budget rules. (a) Bounded densification admits the ranked candidates up to A<sub>t</sub>. (b) Adaptive mapping gives B<sub>low</sub> iterations when the map grows by at most τ<sub>1</sub>.</figcaption></figure>
+  </div>
+</section>
+
+<section class="block alt" id="memory">
+  <div class="wrap">
+    <p class="kicker">04 · Memory</p>
+    <h2>The full sequence fits on a 16 GB GPU</h2>
+    <p class="lead">Peak GPU memory of the released code of each system on Replica room0, measured on one RTX 5080 with 16 GB. SGS-SLAM runs out of memory at frame 1294, when its 259 keyframes alone take 6.30 GiB. Pick a measure.</p>
+    <div class="two-figs">
+      <figure class="figure"><img src="images/memory.jpg" alt="Peak reserved memory against processed frames on room0. SGS-SLAM climbs to the 16 GB limit and runs out of memory at frame 1294 with 259 keyframes taking 6.3 GiB. BEAM-SLAM stays near 6.7 GiB up to frame 2000. Map thumbnails at frames 500, 1000 and 2000." width="1051" height="905" loading="lazy"><figcaption>Fig. 1: GPU memory on room0 with a 16 GB GPU, and the BEAM-SLAM map up to frames 500, 1000 and 2000.</figcaption></figure>
+      <div>
+        <div class="metric-row" id="mem-metric" role="group" aria-label="Memory measure"></div>
+        <figure class="chart" id="mem-chart"><figcaption><strong id="mem-title"></strong><span>lower is better · OOM marks a run that stopped</span></figcaption><div class="bars"></div></figure>
+        <h3>Where a baseline uses less</h3>
+        <p class="note">DNS-SLAM and SNI-SLAM need less memory, because they store the scene in a fixed-size hash grid or feature planes and keep keyframes in host memory. Their PSNR is 11.35 and 4.88 dB below that of BEAM-SLAM. The archive also costs time, 0.141 FPS for BEAM-SLAM against 0.160 FPS for SGS-SLAM over its 1294 frames.</p>
+      </div>
+    </div>
+    <div class="table-scroll"><table class="data-table" id="t1"><thead></thead><tbody></tbody></table></div>
+    <p class="note">Table I. Tuning the PyTorch allocator only delays the failure of SGS-SLAM to frame 1333. Its authors report results on a 40 GB A100 without a peak memory.</p>
+  </div>
+</section>
+
+<section class="block" id="accuracy">
+  <div class="wrap">
+    <p class="kicker">05 · Accuracy</p>
+    <h2>Accuracy in the range of SGS-SLAM</h2>
+    <p class="lead">BEAM-SLAM with the keyframe archive against the published results of the baselines on Replica. It ranks second behind SGS-SLAM in PSNR, MS-SSIM, LPIPS and mIoU and second behind SplaTAM in ATE RMSE. Pick a metric.</p>
+    <div class="metric-row" id="acc-metric" role="group" aria-label="Metric"></div>
+    <figure class="chart" id="acc-chart"><figcaption><strong id="acc-title"></strong><span id="acc-sub"></span></figcaption><div class="bars"></div></figure>
+    <p class="verdict" id="acc-verdict" role="status"></p>
+    <p class="note">The baseline numbers come from other GPUs, among them a 40 GB A100 for SGS-SLAM, so this is not a matched comparison. The depth L1 of DNS-SLAM and SNI-SLAM is computed on meshes. SGS-SLAM leaves no final room0 map on our GPU, so the effect of the archive on accuracy cannot be isolated.</p>
+    <figure class="figure"><img src="images/qualitative.jpg" alt="Rendered color and semantics of SplaTAM, DNS-SLAM, SNI-SLAM and BEAM-SLAM next to the ground truth on room0 and office0, with boxes on regions that differ." width="1800" height="859" loading="lazy"><figcaption>Fig. 5: rendered color and semantics on room0 and office0. SplaTAM renders no semantics, and the boxes mark regions that differ between methods.</figcaption></figure>
+  </div>
+</section>
+
+<section class="block alt" id="scenes">
+  <div class="wrap">
+    <p class="kicker">06 · Scenes</p>
+    <h2>All eight Replica scenes, one table</h2>
+    <p class="lead">The peak allocation follows the map size, from 4.89 GiB on office2 to 7.51 GiB on room1 with 6.66 million Gaussians. At about 0.13 FPS, BEAM-SLAM, like SGS-SLAM, runs offline on this hardware.</p>
+    <div class="table-scroll"><table class="data-table" id="t3"><thead></thead><tbody></tbody></table></div>
+    <figure class="figure figure-narrow"><img src="images/class-iou.jpg" alt="Per-class IoU heat map over the eight scenes. Large classes such as wall, floor, ceiling and door are above 92 percent. Small classes such as switch, wall-plug and panel drop as low as 21 to 36 percent." width="1059" height="741" loading="lazy"><figcaption>Fig. 4: per-class IoU on the eight scenes. Numbers mark classes below 75%, and dashes mark classes absent from a scene.</figcaption></figure>
+  </div>
+</section>
+
+<section class="block" id="ablation">
+  <div class="wrap">
+    <p class="kicker">07 · Ablation</p>
+    <h2>What each budget buys and costs</h2>
+    <p class="lead">One map budget added to the archive at a time, mean of room0, room1 and office0. Bounded densification holds the map at 4.5 million Gaussians and lowers the peak memory, at a cost of 0.6 to 0.9 dB PSNR. Orange marks a value worse than the first row.</p>
+    <div class="table-scroll"><table class="data-table" id="t4"><thead></thead><tbody></tbody></table></div>
+    <div class="two-figs">
+      <figure class="figure"><img src="images/ablation.jpg" alt="Bar charts of peak allocated memory and final number of Gaussians on room0, room1 and office0 for the archive, plus adaptive mapping and plus bounded densification. Bounded densification keeps the map at the cap G." width="1056" height="491" loading="lazy"><figcaption>Fig. 6: peak allocated memory and final number of Gaussians per scene. The dashed line marks the global cap G.</figcaption></figure>
+      <div>
+        <h3>Adaptive mapping in a matched pair</h3>
+        <p class="note">Room0, frames 0 to 499, two runs that differ only in the mapping budget (table below). It cuts the mapping iterations by 24.4% and the online time by 15.3% with nearly unchanged accuracy. It does not save memory, its peak allocation is 5% higher.</p>
+      </div>
+    </div>
+    <div class="table-scroll"><table class="data-table" id="t5"><thead></thead><tbody></tbody></table></div>
+    <p class="note">Repeatability. Another full run of the archive on room0 peaked at 6.31 GiB instead of 5.42 GiB. This 16% spread exceeds the 6.4% gain of bounded densification on room0, so single-run differences of this size are not conclusive.</p>
+    <p class="note">Limitations. The bound covers only GPU memory, and the host archive grows by about 4.9 GiB per 1000 frames. The global cap is set by hand, the evidence order trusts the depth sensor, and tracking has no loop closure. The evaluation used noise-free rendered sequences and one run per configuration.</p>
+  </div>
+</section>
+
+<section class="block alt" id="cite">
+  <div class="wrap">
+    <p class="kicker">08 · Cite</p>
+    <h2>Citation</h2>
+    <div class="bib"><pre id="bibtex">@misc{dinhmanh2026beamslam,
+  title  = {{BEAM-SLAM}: Memory-Bounded Semantic Gaussian Splatting SLAM via Budgeted Densification and Adaptive Mapping},
+  author = {Dinh Manh, Quan and HoangVan, Xiem and Canh, Thanh Nguyen},
+  note   = {Under review at IEEE Sensors Journal},
+  year   = {2026}
+}</pre><button type="button" class="copy" id="copy-bib">Copy</button></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <p>© 2026 the authors · <a href="https://pairs-lab.github.io/">PAIRS Lab</a> · Results shown are from the manuscript under review and may change.</p>
+    <a href="#main">Back to top ↑</a>
+  </div>
+</footer>
+</body>
+</html>
